@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Live Stock Ticker</title>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; padding-top: 50px; }
+        .ticker { display: flex; gap: 20px; }
+        .stock { border: 1px solid #ccc; padding: 15px; border-radius: 5px; width: 150px; text-align: center; }
+        .symbol { font-weight: bold; font-size: 1.5rem; }
+        .price { font-size: 2rem; margin: 10px 0; }
+        .change { font-size: 1rem; }
+        .up { color: green; }
+        .down { color: red; }
+    </style>
+</head>
+<body>
+    <div class="ticker">
+        <div id="AAPL" class="stock">
+            <div class="symbol">AAPL</div>
+            <div class="price">--.--</div>
+            <div class="change">-.--</div>
+        </div>
+        <div id="GOOGL" class="stock">
+            <div class="symbol">GOOGL</div>
+            <div class="price">--.--</div>
+            <div class="change">-.--</div>
+        </div>
+        <div id="MSFT" class="stock">
+            <div class="symbol">MSFT</div>
+            <div class="price">--.--</div>
+            <div class="change">-.--</div>
+        </div>
+    </div>
+
+    <script>
+        const eventSource = new EventSource('http://localhost:8000/stream-stocks');
+
+        function updateStock(data) {
+            const stock = document.getElementById(data.symbol);
+            if (!stock) return;
+
+            const priceEl = stock.querySelector('.price');
+            const changeEl = stock.querySelector('.change');
+
+            priceEl.textContent = data.price.toFixed(2);
+            changeEl.textContent = data.change.toFixed(2);
+
+            const className = data.change >= 0 ? 'up' : 'down';
+            priceEl.className = 'price ' + className;
+            changeEl.className = 'change ' + className;
+        }
+
+        ['AAPL', 'GOOGL', 'MSFT'].forEach(symbol => {
+            eventSource.addEventListener(symbol, e => {
+                const stockData = JSON.parse(e.data);
+                updateStock(stockData);
+            });
+        });
+
+        eventSource.onerror = function(err) {
+            console.error("EventSource failed:", err);
+        };
+    </script>
+</body>
+</html>
